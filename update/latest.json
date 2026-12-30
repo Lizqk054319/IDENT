@@ -1,0 +1,13 @@
+{
+  "version": "0.3.0",
+  "minShell": 2,
+  "file": "ident-0.3.0.pack",
+  "size": 1617356,
+  "sha256": "d5473a128c96efebb2a41c895a463eadd0d9e2e47f2c6d85bd6f6962a2c8599e",
+  "notes": [
+    "6 nowych identów: Pętla, Okruchy, Latarnie, Smuga, Radar i Płynne światło",
+    "Litery mają prawdziwą grubość 3D",
+    "Światło jest bardziej miękkie i kolorowe we wszystkich identach",
+    "Lepsze rozmycie ruchu w pobranych filmach"
+  ]
+}

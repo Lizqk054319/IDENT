@@ -11,7 +11,7 @@ const hit = (t, at, fall) => t < at - .07 ? 0 : t < at ? Math.exp(-(at - t) * 45
 function subtitle(E, G, t, at, op = 1, mode = 0) {
   if (!E.sub.g.length) return; const below = E.cfg.subPos === 'below';
   const y = below ? -E.big.cap / 2 - E.big.size * .30 - E.sub.cap * .6 : E.big.cap / 2 + E.big.size * .10 + E.sub.cap * .75;
-  const x0 = below ? E.TW / 2 - E.sub.tw / 2 - E.TW * .02 : -E.TW / 2 + E.sub.tw / 2 + E.TW * .03;
+  const x0 = E.style.subCenter ? 0 : below ? E.TW / 2 - E.sub.tw / 2 - E.TW * .02 : -E.TW / 2 + E.sub.tw / 2 + E.TW * .03;
   E.sub.g.forEach((g, i) => {
     const p = (t - at - i * .026) / .36, e = outExpo(p), k = 1 - e;
     const off = mode === 0 ? Tr(k * (90 + i * 9), 0, k * 160) : mode === 1 ? Tr(0, k * -46, 0) : Tr(0, 0, 0);
@@ -32,7 +32,115 @@ function burst(E, t, t0, kind, cols, grav = 10) {
     if (s.r) E.shape(2, m, [s.r, s.r], c, op); else E.shape(kind, m, kind === 0 ? [s.h * .42, s.h] : [s.h * .6, s.h * .6], c, op); });
 }
 
+const lerpT = (a, b, t) => mix(a, b, ss(0, 1, t));
+const shrink = t => { const a = ss(1.98, 2.13, t), b = inExpo(clamp((t - 2.10) / .16)), c = ss(2.24, 2.36, t); return Sc((1 - .13 * a) * (1 + .22 * b) * (1 - c), (1 - .13 * a) * Math.max(.018, 1 - b)); };
+const PEARL = { white: [.985, .97, 1], ice: [.70, .66, 1], main: [.36, .30, 1], deep: [.20, .10, .82] };
+
 window.IDENT_STYLES = [
+{
+  id: 'petla', name: 'Pętla', desc: 'Iskra i kostka zderzają się, a świetlna pętla przelatuje przez litery', color: '#5a4dff', texture: 8, patchy: .28, glass: 1, wave: [.93, .60], thumb: 1.90, glint: 9, soft: .92,
+  def: { font: 'Montserrat', subPos: 'below' }, subCenter: true, palette: { ...PEARL, main: [.30, .27, 1] }, fast: [[0, 1.05], [1.95, 2.5]],
+  draw(E, t) {
+    const T0 = .56, n = E.big.g.length, W = E.TW, cap = E.big.cap, x = t - T0, wx = Math.min(1, E.DW / 1500), e = outExpo(x / .62), q = shrink(t);
+    const G = chain(Tr(0, -4), q, RZ(mix(-.12, .035, e)), RY(mix(.95, .24, e) - .14 * Math.max(0, x)), RX(mix(-.25, -.04, e)), Sc(1 + .055 * Math.max(0, x)));
+    // kostka i iskra: wlatują, krążą wokół siebie i schodzą się w środek
+    const k = inExpo(clamp((t - .30) / .28)), f = outExpo((t - .02) / .42), a = 2.75 - f * 1.1 - t * 1.5 - k * 2.4, d = (mix(900, 285, f) + 20 * Math.sin(t * 6)) * (1 - k) * wx, op = ss(.01, .07, t);
+    if (t < T0 + .03) { const s = mix(30, 41, f) * (1 + k * .35); E.cube(chain(Tr(Math.cos(a) * d, Math.sin(a) * d * .62, 120 * Math.sin(a)), RZ(t * 3 + k * 3), RY(t * 4.2 + .5), RX(.6 + t * 2)), s, E.pal.white, op); }
+    if (t < 1.25) { const b = a + Math.PI + .5, r2 = t < T0 ? d * 1.12 : 0, o2 = t < T0 ? 0 : outExpo((t - T0) / .5), px = Math.cos(b) * r2 + o2 * W * .16, py = Math.sin(b) * r2 * .72 + o2 * cap * 1.05, s = (62 + 26 * Math.sin(t * 18) * .3) * (1 - ss(.80, 1.22, t));
+      if (s > 1) E.shape(7, chain(Tr(px, py, 60), RZ(-t * 3.2)), [s * 1.45, 1], E.pal.white, op); }
+    // pętla: tylna strona przed literami, przednia po nich
+    const rp = (t - .92) / .50, ang = -.10 + t * .30, len = rp <= 0 ? 0 : rp < 1 ? ss(0, 1, rp) : 1, R = cap * 1.02 + 34;
+    const ring = side => { if (len <= .002 || t > 2.30) return; const m = chain(G, Tr(W * .045, -cap * .02, 0), RZ(-.52), RY(1.17 + .10 * Math.sin(t * 1.7)), RZ(0)); E.shape(9, m, [R, 9], E.pal.main, 1, 1, [ang, len, side, 0]); };
+    ring(-1);
+    if (t > T0 - .03) for (let i = n - 1; i >= 0; i--) { const g = E.big.g[i], fr = n > 1 ? i / (n - 1) : 0, p = (x - .05 - fr * .13) / .46, u = i ? outExpo(p) : 1, open = outExpo((x - .05) / .55), pop = i ? clamp(p * 5) : spring((x + .03) / .34);
+      if (i && p <= 0) continue; const x0 = mix(-g.S[0] * .0, g.x, open);
+      E.solid(g, chain(G, Tr(i ? mix(E.big.g[0].x * open + 10, g.x, u) : x0, g.y, (1 - u) * -120), RY((1 - u) * 1.25), Sc(i ? mix(.55, 1, u) : Math.max(.01, pop))), { op: i ? ss(0, .16, p) : ss(-.03, .01, x), revMode: 3, rev: i ? ss(.10, .42, x - .10 - fr * .12) : 1 - .85 * ss(.02, .07, x) * (1 - ss(.16, .28, x)), heat: hit(t, T0 + .02, 11) * .5 }, 30); }
+    ring(1);
+    subtitle(E, G, t, .98, 1 - ss(2.02, 2.14, t), 1);
+  },
+  light: t => ({ x: mix(-.04, .05, ss(.6, 2, t)), y: .012, flash: hit(t, .565, 12) * .55 + peak(t, 2.27, .04) * .45, streak: hit(t, .565, 9) * .5 + peak(t, 2.25, .05) * 1.2, rays: t < .56 ? 1.5 : 1.0, glow: 1.25 })
+},
+{
+  id: 'okruchy', name: 'Okruchy', desc: 'Wielkie rozbite litery przelatują obok kamery i sklejają się w nick', color: '#7a78ff', texture: 8, patchy: 1.0, glass: 1, wave: [.98, .58], thumb: 1.85, glint: 9, soft: .9,
+  def: { font: 'Montserrat', subPos: 'above' }, subCenter: true, palette: { ...PEARL, ice: [.66, .66, 1], main: [.40, .38, .98] }, fast: [[0, 1.1], [1.95, 2.5]],
+  draw(E, t) {
+    const T0 = .70, n = E.big.g.length, wx = Math.min(1, E.DW / 1500), pop = spring((t - T0) / .62), e = outExpo((t - T0) / .6), G = chain(Tr(0, -4), RZ(mix(-.16, .02, e)), RY(mix(-.6, .20, e) - .16 * Math.max(0, t - T0)), RX(-.04), Sc(t < T0 ? 1 : mix(.40, 1, pop) * (1 + .03 * (t - T0)) * (1 - .22 * ss(2.0, 2.4, t))));
+    const join = ss(.30, .56, t), fly = inExpo(clamp((t - .40) / (T0 - .40)));
+    E.big.g.forEach((g, i) => { const f = n > 1 ? i / (n - 1) : .5;
+      if (t < T0) { const near = i % 3 === Math.floor(n / 2) % 3, a = -2.6 + f * 3.0, sx = mix(-560, 560, f) * wx + (rnd(i + 4) - .5) * 160 * wx, sy = mix(-190, 210, f) + (rnd(i + 14) - .5) * 230, inn = outExpo((t - i * .012) / .52), z = mix(near ? 1120 : 900, near ? 420 : -60 - rnd(i) * 260, inn);
+        const P = chain(Tr(mix(sx * mix(1.6, 1, inn), g.x * .40, fly), mix(sy * mix(1.6, 1, inn), g.y * .4, fly), mix(z, 0, fly)), RZ(mix((rnd(i + 24) - .5) * 4 * (1 - t * .9), -.16, fly)), RY(mix((rnd(i + 34) - .5) * 2.4 * (1 - t), -.6, fly)), Sc(mix(.86, .40, fly))), K = 6;
+        for (let j = 0; j < K; j++) { const b = (j + .5 - (i * .37 % 1)) / K * TAU - Math.PI, o = (1 - join) * (34 + 46 * rnd(i * 9 + j)); E.glyph(g, chain(P, Tr(Math.cos(b) * o, Math.sin(b) * o, (rnd(i * 7 + j) - .5) * 160 * (1 - join)), RZ((1 - join) * (rnd(i * 5 + j) - .5) * 1.1), RX((1 - join) * (rnd(i * 3 + j) - .5) * 1.2)), { sec: [j, K, i * .37 % 1], op: ss(0, .07, t - i * .01), heat: .12 + fly * .5 }); }
+      } else { const o = clamp((t - 2.02 - rnd(i + 44) * .16) / .20), k = o * o * (3 - 2 * o); E.solid(g, chain(G, Tr(g.x, g.y - k * 6), RZ(k * (rnd(i + 54) - .5)), Sc(Math.max(.01, 1 - k))), { op: 1 - ss(.9, 1, o), heat: hit(t, T0, 7) * .55 }, 28); } });
+    for (let i = 0; i < 26; i++) { const p = (t - T0) / 1.5; if (p <= 0 || p > 1) break; const a = rnd(i + 64) * TAU, r = (240 + rnd(i + 74) * 480) * outExpo(p * 1.5); E.shape(2, Tr(Math.cos(a) * r * 1.2 * wx, Math.sin(a) * r * .5, (rnd(i) - .5) * 400), [2 + rnd(i + 84) * 3, 1], E.pal.ice, Math.sin(p * Math.PI) * .8); }
+    subtitle(E, G, t, .92, 1 - ss(2.0, 2.12, t), 1);
+  },
+  light: t => ({ x: 0, flash: hit(t, .70, 10) * .5, streak: hit(t, .70, 6) * .8, rays: .30, glow: 1.55 })
+},
+{
+  id: 'latarnie', name: 'Latarnie', desc: 'Dwie świecące belki tańczą i rozsuwają się, odsłaniając nick w snopie światła', color: '#8d7bff', texture: 8, patchy: .72, glass: 1, wave: [1.14, .56], thumb: 1.80, glint: 9, soft: .82,
+  def: { font: 'Montserrat', subPos: 'below' }, subCenter: true, palette: { white: [1, .985, .96], ice: [.80, .76, .98], main: [.42, .32, .96], deep: [.22, .12, .62] }, fast: [[0, 1.0], [1.95, 2.5]],
+  draw(E, t) {
+    const T0 = .58, W = E.TW, cap = E.big.cap, e = outExpo((t - T0) / .60), out = inExpo(clamp((t - 2.02) / .24)), op = e * (1 - out), wx = Math.min(1, E.DW / 1500);
+    const G = chain(Tr(0, -4), RZ(mix(.0, .05, e)), RY(mix(-.75, -.34, e) + .22 * Math.max(0, t - T0)), RX(mix(.0, -.07, e)), Sc(1 + .05 * Math.max(0, t - T0)));
+    const a = t < T0 ? 1.2 - 3.55 * ss(.0, .50, t) - .0 : 0, k = ss(.36, T0, t), gap = t < T0 ? mix(mix(20, 215, outExpo(t / .36)), 16, k) * wx : 16 + op * (W * .5 + 26), h = (t < T0 ? mix(34, 46, k) : mix(46, cap * .74, clamp(e * (1 - out) * 1.2))) * (1 - ss(2.24, 2.34, t)), bright = ss(.0, .05, t) * (t < T0 ? 1 : 1 - .92 * ss(.80, 1.10, t) * (1 - ss(1.98, 2.06, t)));
+    const bars = [-1, 1].forEach(s => { const m = t < T0 ? chain(Tr(Math.cos(a) * gap * s, Math.sin(a) * gap * s * .85, 160 * s * Math.sin(a)), RZ(mix(a * .55, 0, k)), RY(.7 * Math.sin(t * 7) * (1 - k))) : chain(G, Tr(gap * s, 0)); E.shape(3, m, [mix(15, 9, e), h], E.pal.white, bright); });
+    E.big.g.forEach((g, i) => E.solid(g, chain(G, Tr(g.x * mix(.82, 1, e) * (1 - out * .2), g.y)), { op: t > T0 ? 1 : 0, revMode: 5, rev: op * 1.04, heat: hit(t, T0 + .08, 7) * .4 }, 30));
+    subtitle(E, G, t, .98, 1 - ss(1.98, 2.08, t), 1);
+  },
+  light: t => ({ x: t < .58 ? 0 : mix(.03, -.10, ss(.6, 2, t)), y: .02, flash: hit(t, .58, 12) * .45 + peak(t, 2.27, .04) * .7, streak: hit(t, .58, 8) * .3 + peak(t, 2.27, .05) * .8, rays: t < .58 ? 2.0 : 1.10, glow: 1.0 })
+},
+{
+  id: 'smuga', name: 'Smuga', desc: 'Różowy nick z błyszczącą smugą i gwiazdkami po bokach', color: '#e536ff', texture: 8, patchy: .95, wave: [1.12, .56], thumb: 1.85, glint: 1.60, soft: .88,
+  def: { font: 'Montserrat', subPos: 'below' }, subCenter: true, palette: { white: [1, .90, 1], ice: [1, .56, .98], main: [.84, .12, .92], deep: [.38, .02, .62] }, fast: [[0, 1.0], [1.95, 2.5]],
+  draw(E, t) {
+    const T0 = .30, W = E.TW, cap = E.big.cap, n = E.big.g.length, e = outExpo((t - T0) / .8), out = inExpo(clamp((t - 2.0) / .28)), G = chain(Tr(0, 4), RZ(mix(.10, -.015, e)), RY(mix(.55, -.18, e) + .16 * Math.max(0, t - T0)), RX(-.05), Sc(1 + .04 * Math.max(0, t - T0)));
+    const arc = (R, y, tilt, s0, len, w, side, col, o = 1) => len > .004 && E.shape(9, chain(G, Tr(0, y, 0), RZ(tilt), RX(1.33), RZ(-Math.PI / 2)), [R, w * 1.3], col, o, 1, [s0, len, side, 0]);
+    // smuga okrąża napis, potem zostaje jako podkreślenie
+    const p = clamp((t - .10) / .62), head = ss(0, 1, p) * 1.45, len = Math.min(.34, head) * (1 - ss(.75, 1, p)), R = W * .60 + 60; if (p > 0 && p < 1) arc(R, -8, .10, head - len + .30, len, 7, -1, E.pal.main, .9);
+    E.big.g.forEach((g, i) => { const f = n > 1 ? i / (n - 1) : 0, q = (t - T0 - f * .22) / .60, u = spring(q), k = 1 - u, o = clamp((t - 2.0 - f * .08) / .22), oo = o * o * o;
+      E.solid(g, chain(G, Tr(g.x + oo * 900, g.y - k * 150, -k * 200), RX(-k * 1.5), RY(oo * 1.1), Sc(1 + oo * .4, 1)), { op: ss(0, .14, q) * (1 - ss(.55, .95, o)), heat: Math.max(0, .5 - q) * .8 }, 28); });
+    if (p > 0 && p < 1) arc(R, -8, .10, head - len + .30, len, 7, 1, E.pal.main, 1);
+    const u = ss(.88, 1.22, t) * (1 - ss(2.0, 2.12, t)); if (u > 0) { const lw = W * .20 * u, sy = -cap * .5 - E.sub.cap * 1.9 - 26; E.shape(8, chain(G, Tr(W * .24 + lw * .5 - W * .02, sy + 12), RZ(-.09)), [Math.max(6, lw), 4.4], E.pal.ice, 1); }
+    const star = (x, y, at, s) => { const o = spring((t - at) / .5) * (1 - ss(1.98, 2.10, t)); if (o > .01) E.shape(7, chain(G, Tr(x, y, 40), RZ(t * .7 + Math.sin(t * 5 + x) * .14)), [s * o * (.9 + .12 * Math.sin(t * 11 + x)), 1], E.pal.white, 1); };
+    star(W * .53, cap * .80, .78, 62); star(-W * .545, -cap * .45, .90, 48); star(W * .60, cap * .28, 1.02, 27); star(-W * .50, cap * .74, 1.10, 24);
+    subtitle(E, G, t, .92, 1 - ss(1.98, 2.08, t), 1);
+  },
+  light: t => ({ x: mix(-.10, .10, ss(.4, 2, t)), flash: hit(t, .40, 8) * .25, streak: hit(t, .40, 5) * .5, rays: .62, glow: 1.35 })
+},
+{
+  id: 'radar', name: 'Radar', desc: 'Litery wyskakują jedna po drugiej, a wokół kręcą się świetlne tarcze', color: '#1f8bff', texture: 8, patchy: 1.05, glass: 1, wave: [1.20, .54], thumb: 1.88, glint: 9, soft: .88,
+  def: { font: 'Montserrat', subPos: 'below' }, subCenter: true, palette: { white: [.92, .98, 1], ice: [.50, .80, 1], main: [.06, .46, 1], deep: [.02, .14, .62] }, fast: [[0, 1.05], [1.95, 2.5]],
+  dial(E, x, y, z, r, t, s, op) { if (op < .01) return; const m = a => chain(Tr(x, y, z), RY(.35 * Math.sin(t + s)), RX(.25), RZ(a)), c = E.pal; E.shape(10, m(t * 1.5 + s), [r, r * .07], c.ice, op, 1, [3, .72, 0, 0]); E.shape(10, m(-t * 2.2 + s), [r * .74, r * .11], c.main, op, 1, [18, .5, 0, 0]); E.shape(10, m(t * 3), [r * .46, r * .05], c.ice, op * .9, 1, [2, .62, 0, 0]); E.shape(2, m(0), [r * .20, 1], c.white, op); },
+  draw(E, t) {
+    const T0 = .12, W = E.TW, cap = E.big.cap, g0 = E.big.g, n = g0.length, st = Math.min(.075, .52 / n), wx = Math.min(1, E.DW / 1500), out = clamp((t - 2.02) / .30), e = outExpo((t - T0) / 1.1);
+    const G = chain(Tr(0, 6), RZ(mix(.16, .0, e)), RY(mix(.5, -.20, e) + .15 * t), RX(-.05), Sc(mix(1.35, 1, ss(T0, T0 + n * st + .25, t)) * (1 + .03 * t)));
+    // napis rośnie od środka: początek nicku jest zawsze wycentrowany
+    let sh = 0; g0.forEach((g, i) => { const p = ss(0, .20, t - T0 - i * st); const L = g0[0].x - g0[0].S[0] * .8, end = i ? g.x + g.S[0] * .8 : g.x + g.S[0] * .8, prev = i ? g0[i - 1].x + g0[i - 1].S[0] * .8 : L; sh += (end - prev) * .5 * p; }); const cx = -W / 2 + sh;
+    [[-.56, .92, 56, .50], [-.40, -1.28, 36, .62], [.28, 1.42, 44, .56], [.60, -.62, 34, .70], [.66, .86, 28, .78], [.02, -1.75, 48, .66], [-.70, -.35, 22, .82]].forEach(([x, y, r, at], i) => { const o = spring((t - at) / .55) * (1 - inExpo(clamp((t - 2.0) / .24))); this.dial(E, x * Math.min(W + 180, E.DW * .82) * mix(.5, 1, o), y * (cap + 40) * mix(.5, 1, o), (rnd(i) - .4) * 260, r * Math.max(0, o), t, i * 1.7, ss(0, .12, t - at)); });
+    for (let i = 0; i < 40; i++) { const o = ss(.5, 1, t) * (1 - ss(2.0, 2.2, t)), a = rnd(i + 5) * TAU + t * .12; E.shape(2, Tr(Math.cos(a) * (300 + rnd(i + 15) * 600) * wx, Math.sin(a) * (120 + rnd(i + 25) * 330), (rnd(i) - .5) * 500), [1.6 + rnd(i + 35) * 2.6, 1], E.pal.ice, o * (.35 + .5 * Math.sin(t * 6 + i) ** 2)); }
+    g0.forEach((g, i) => { const d = t - T0 - i * st, p = d / .46, u = spring(p), k = 1 - u, o = clamp((t - 2.02 - (n - 1 - i) / n * .14) / .17); if (d < 0) return;
+      E.solid(g, chain(G, Tr(g.x - (W / 2 + -W / 2) - (cx) * 1, g.y + k * 30, k * 520), RZ(k * -.9), Sc(Math.max(.01, 1 - o * o))), { op: ss(0, .10, p) * (1 - ss(.85, 1, o)), heat: Math.max(0, .45 - p) * 1.1 }, 28); });
+    subtitle(E, G, t, .96, 1 - ss(1.98, 2.10, t), 1);
+  },
+  light: t => ({ x: mix(-.12, .06, ss(.1, 1.6, t)), flash: peak(t, 2.33, .04) * .5, streak: peak(t, 2.33, .05) * .6 + hit(t, .13, 6) * .4, rays: .95, glow: 1.35 })
+},
+{
+  id: 'plyn', name: 'Płynne światło', desc: 'Świecące krople zlewają się w litery jak rtęć', color: '#7fb4ff', texture: 8, patchy: .42, thumb: 1.80, glint: 1.42, soft: .9,
+  def: { font: 'Montserrat', subPos: 'below' }, subCenter: true, palette: { white: [.98, 1, 1], ice: [.76, .86, .95], main: [.36, .54, .82], deep: [.12, .20, .42] }, fast: [[0, 1.1], [1.95, 2.5]],
+  draw(E, t) {
+    const T0 = .40, W = E.TW, cap = E.big.cap, n = E.big.g.length, e = outExpo((t - T0) / .9), wx = Math.min(1, E.DW / 1500), G = chain(Tr(0, -4), RZ(mix(-.10, .025, e)), RY(mix(-.7, .22, e) - .15 * Math.max(0, t - T0)), RX(-.05), Sc(1 + .045 * Math.max(0, t - T0)));
+    const drop = (x, y, r, vx, vy, op) => { const v = Math.hypot(vx, vy), s = 1 + Math.min(1.1, v / 1400); E.shape(5, chain(Tr(x, y), RZ(Math.atan2(vy, vx)), Sc(s, 1 / Math.sqrt(s))), [r, r], E.pal.white, op, 1); };
+    if (t < .72) for (let i = 0; i < 7; i++) { const pos = u => { const f = outExpo((u - .01) / .40), k = inExpo(clamp((u - .30 - i * .012) / .30)), a = i / 7 * TAU + 1.1 + u * 3.2 + k * 1.6, d = (120 + rnd(i + 3) * 260) * f * (1 - k) * wx, tx = (n > 1 ? E.big.g[Math.round(i / 6 * (n - 1))].x : 0) * k * .8; return [Math.cos(a) * d * 1.3 + tx, Math.sin(a) * d * .72]; }, p = pos(t), q = pos(t + .012); drop(p[0], p[1], 17 + rnd(i + 13) * 26, (q[0] - p[0]) / .012, (q[1] - p[1]) / .012, ss(.0, .06, t) * (1 - ss(.60, .70, t))); }
+    const out = ss(2.02, 2.32, t);
+    E.big.g.forEach((g, i) => { const d = Math.abs(g.x) / (W / 2 + 1), p = clamp((t - T0 - .06 - d * .12) / .62), sq = Math.sin(clamp((t - T0 - .2 - i * .025) / .7) * Math.PI * 3) * .10 * (1 - p), rev = Math.min(ss(-.05, .92, p) , 1 - out * .97), o = inExpo(clamp((t - 2.10 - d * .04) / .22));
+      const a = { op: ss(0, .16, p) * (1 - ss(.7, 1, o)), revMode: rev < .999 ? 4 : 0, rev, heat: (1 - p) * .10 }, m = chain(G, Tr(g.x * mix(.45, 1, outExpo(p * 1.1)) * (1 - o * .85), g.y + sq * 60), Sc((1 + sq) * (1 - o * .7), (1 - sq) * (1 - o * .7))); if (rev < .97) E.glyph(g, m, a); else E.solid(g, m, a, 28); });
+    // kropla, która spada z ostatniej litery
+    const dp = clamp((t - .98) / .62); if (dp > 0 && dp < 1) { const x = W * .5 + 22 + dp * 90, y = -cap * .30 + 60 * Math.sin(dp * 2.4) - 190 * dp * dp; E.shape(5, chain(G, Tr(x, y, 30), RZ(-.5 - dp), Sc(1.55 - dp * .4, .8)), [17 * (1 - dp * .5), 1], E.pal.white, 1 - ss(.75, 1, dp)); }
+    for (let i = 0; i < 18; i++) { const p = (t - .62 - rnd(i) * .3) / 1.1; if (p <= 0 || p >= 1) continue; const a = rnd(i + 33) * TAU, r = (W * .3 + 160 + rnd(i + 43) * 260) * outExpo(p); E.shape(5, Tr(Math.cos(a) * r * wx, Math.sin(a) * r * .42 - p * p * 60, (rnd(i + 53) - .5) * 300), [2.5 + rnd(i + 63) * 5, 1], E.pal.white, Math.sin(p * Math.PI) * .9); }
+    subtitle(E, G, t, 1.02, 1 - ss(1.98, 2.10, t), 1);
+  },
+  light: t => ({ x: mix(.08, -.06, ss(.4, 2, t)), flash: hit(t, .58, 8) * .35 + peak(t, 2.32, .04) * .6, streak: hit(t, .58, 6) * .35, rays: t < .5 ? 1.3 : .85, glow: .95 })
+},
 {
   id: 'lodowy', name: 'Lodowy wybuch', desc: 'Kryształy lodu, błysk i pękający lód w literach', color: '#1a3dff', texture: 0, wave: [1.06, .62], thumb: 1.92,
   palette: { white: [.90, .93, 1], ice: [.60, .76, 1], main: [.10, .24, 1], deep: [.27, .05, .98] }, fast: [[0, .24], [.40, 1.10], [2.05, 2.5]],
@@ -44,7 +152,7 @@ window.IDENT_STYLES = [
     const x = (t - T0) / .5; if (x > 0 && x < 1) { const e = 1 - (1 - x) ** 3; E.shape(1, RZ(.05), [60 + e * 880, (60 + e * 880) * .26], lerp3(E.pal.main, E.pal.ice, .7), (1 - x) ** 2 * .8, mix(7, .6, e)); }
     const ex = 1 - ss(TX + .22, TX + .28, t);
     if (t > T0 - .02) byDist(E).forEach(i => { const g = E.big.g[i], d = Math.abs(g.x) / (E.TW / 2), p = (t - T0 - d * .10) / .62, e = spring(p), k = 1 - e;
-      E.glyph(g, chain(Tr(0, 0, -Math.max(0, k) * 900), G, Tr(g.x * mix(.10, 1, e), g.y + k * (rnd(i + 7) - .5) * 240), RZ(k * (rnd(i + 3) - .5) * 2.4), RY(k * 1.8 * (g.x > 0 ? 1 : -1)), Sc(mix(.25, 1, e))), { op: ss(0, .10, p) * ex, heat: Math.max(0, 1 - p * 2.6) * .5 + inExpo((t - TX) / .17) * .6 }); });
+      E.solid(g, chain(Tr(0, 0, -Math.max(0, k) * 900), G, Tr(g.x * mix(.10, 1, e), g.y + k * (rnd(i + 7) - .5) * 240), RZ(k * (rnd(i + 3) - .5) * 2.4), RY(k * 1.8 * (g.x > 0 ? 1 : -1)), Sc(mix(.25, 1, e))), { op: ss(0, .10, p) * ex, heat: Math.max(0, 1 - p * 2.6) * .5 + inExpo((t - TX) / .17) * .6 }); });
     subtitle(E, G, t, .98, ex);
   },
   light: t => ({ x: t > .64 ? mix(-.16, .17, ss(.74, TX, t)) : 0, flash: hit(t, .64, 9) * 1.25 + (t > TX + .08 ? peak(t, TX + .20, .045) * .55 : 0), streak: hit(t, .64, 6) * 1.1 + peak(t, TX + .18, .06) })
@@ -72,7 +180,7 @@ window.IDENT_STYLES = [
     burst(E, t, .60, 7, ['white', 'ice', 'main'], 26);
     const line = ss(.02, .30, t) * (1 - ss(.36, .62, t)); E.shape(8, Tr(0, 0), [Math.max(8, E.TW * .55 * line), 3.2], E.pal.ice, line);
     E.big.g.forEach((g, i) => { const f = n > 1 ? i / (n - 1) : 0, p = (t - T0 - f * .34) / .66, e = spring(p), k = 1 - e, o = clamp((t - TX + .06 - f * .12) / .24), io = o * o;
-      E.glyph(g, chain(G, Tr(g.x, g.y - k * 40, k * 420 + io * 260), RY(k * 4.4 + io * 2.6), Sc(mix(.5, 1, clamp(e)))), { op: ss(0, .12, p) * (1 - ss(.55, .95, o)), heat: Math.max(0, .55 - p) * .8 + io * .5 }); });
+      E.solid(g, chain(G, Tr(g.x, g.y - k * 40, k * 420 + io * 260), RY(k * 4.4 + io * 2.6), Sc(mix(.5, 1, clamp(e)))), { op: ss(0, .12, p) * (1 - ss(.55, .95, o)), heat: Math.max(0, .55 - p) * .8 + io * .5 }); });
     subtitle(E, G, t, .95, 1 - ss(TX - .04, TX + .12, t));
     [[-.47, .62, .86], [.18, .58, 1.12], [.49, -.42, 1.34], [-.22, -.50, 1.55], [.36, .52, 1.80], [-.36, .10, 1.98]].forEach(([x, y, at], i) => { const s = Math.max(0, 1 - Math.abs(t - at) / .20); if (s) E.shape(7, chain(G, Tr(x * E.TW, y * E.big.cap, 30), RZ(t * 1.4)), [mix(20, 92 - (i % 3) * 18, s), 1], E.pal.white, s); });
   },
@@ -157,7 +265,7 @@ window.IDENT_STYLES = [
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + rnd(i + 3) * .4, e = outExpo((t - .34 - (i % 5) * .03) / .7), r = (330 + rnd(i + 13) * 300) * e * (1 - out), k = [4, 5, 6, 3][i % 4], s = 13 + rnd(i + 23) * 15, bob = Math.sin(t * 2.4 + i * 1.7) * 14;
       if (e > 0) E.shape(k, chain(Tr(Math.cos(a) * r * 1.25 * wx, Math.sin(a) * r * .66 + bob, (rnd(i + 33) - .3) * 500), RZ(t * (rnd(i + 43) - .5) * 5 + (1 - e) * 5), RY(t * (rnd(i + 53) - .5) * 4)), [s, s], E.pal[['ice', 'alt', 'main', 'white', 'deep'][i % 5]], ss(0, .06, t - .34) * (1 - ss(.8, 1, out)), i % 3 === 0 ? 1 : 0); }
     E.big.g.forEach((g, i) => { const f = n > 1 ? i / (n - 1) : 0, d = t - T0 - f * .36, p = clamp(d / .20), k = 1 - p ** 3, b = d > .20 ? Math.exp(-(d - .20) * 9) * Math.sin((d - .20) * 30) : 0, o = clamp((t - TX + .10 - f * .12) / .24), po = o < .35 ? 1 + .16 * Math.sin(o / .35 * Math.PI) : 1 - ss(.35, 1, o);
-      E.glyph(g, chain(G, Tr(g.x, g.y - g.S[1] * .30 + k * 90, k * 1050), RZ(k * (rnd(i) - .5) * 1.6), Sc((1 + b * .20) * po, (1 - b * .26) * po), Tr(0, g.S[1] * .30)), { op: ss(0, .35, p) * (1 - ss(.85, 1, o)), heat: hit(t, T0 + f * .36 + .20, 12) * .45 });
+      E.solid(g, chain(G, Tr(g.x, g.y - g.S[1] * .30 + k * 90, k * 1050), RZ(k * (rnd(i) - .5) * 1.6), Sc((1 + b * .20) * po, (1 - b * .26) * po), Tr(0, g.S[1] * .30)), { op: ss(0, .35, p) * (1 - ss(.85, 1, o)), heat: hit(t, T0 + f * .36 + .20, 12) * .45 });
       const h = (d - .20) / .32; if (h > 0 && h < 1) E.shape(1, chain(G, Tr(g.x, -E.big.cap * .5), RX(1.2)), [20 + 110 * outExpo(h), 20 + 110 * outExpo(h)], E.pal.ice, (1 - h) * .7, 3 * (1 - h)); });
     subtitle(E, G, t, .90, 1 - ss(TX - .04, TX + .10, t));
   },

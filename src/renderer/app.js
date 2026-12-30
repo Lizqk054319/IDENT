@@ -9,7 +9,7 @@ let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { 
 let cur = null, playing = true, clock = 0, last = 0, busy = false, stop = false;
 let small, big; // dwa silniki: miniatury i edytor
 
-const own = id => Object.assign({}, DEF, st.one[id]);
+const own = id => Object.assign({}, DEF, S.find(s => s.id === id).def, st.one[id]);
 const cfgOf = (id, extra) => { const o = own(id); return Object.assign({ style: id, nick: st.nick.trim() || 'TwojNick', sub: o.sub, subPos: o.subPos, font: o.font, color: o.color !== undefined ? o.color : st.color, size: o.size / 100, glow: o.glow / 100, rays: o.rays / 100, dur: o.dur / 10 }, extra); };
 const setOne = (k, v) => { st.one[cur] = Object.assign({}, st.one[cur], { [k]: v }); save(); };
 const press = (box, f) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', f(b)));
@@ -76,7 +76,7 @@ async function exportIdent(type, id = cur, extra = {}) {
     for (let f = 0; f < n; f++) {
       const left = f > 5 ? Math.ceil((performance.now() - t0) / f * (n - f) / 1000) : 0;
       modal({ title: 'Robię Twój ident', text: left ? `Zostało około ${left} s` : 'Zaczynam', p: f / n, a: ['Anuluj', () => { stop = true; }] });
-      big.render((extra.from || 0) + f / 60, 16, true); await api.frame(big.readFrame()); await new Promise(res => setTimeout(res)); if (stop) { await api.cancel(); modal(null); return null; }
+      big.render((extra.from || 0) + f / 60, 22, true); await api.frame(big.readFrame()); await new Promise(res => setTimeout(res)); if (stop) { await api.cancel(); modal(null); return null; }
     }
     modal({ title: 'Zapisuję plik', text: 'Jeszcze chwila', p: 1 }); const d = await api.finish();
     modal({ title: 'Gotowe', text: `${d.file} (${(d.size / 1048576).toFixed(0)} MB)`, a: ['Zamknij', () => modal(null)], b: ['Pokaż w folderze', () => { api.show(); modal(null); }] }); return d;
@@ -86,11 +86,11 @@ async function exportIdent(type, id = cur, extra = {}) {
 }
 
 async function selftest() {
-  const res = { ok: true, idents: [] }, wait = ms => new Promise(r => setTimeout(r, ms));
+  const res = { ok: true, version: await api.version(), idents: [] }, wait = ms => new Promise(r => setTimeout(r, ms));
   try {
     st.nick = 'Zażółć_1'; $('nick').value = st.nick; redrawAll(); while (dirty.length) await wait(100); await wait(400); await api.selftestShot('galeria');
     openEditor('lodowy'); clock = 1.8; setPlay(false); await wait(2500); await api.selftestShot('edytor'); st.dim = 'tall'; st.bg = 'check'; setOne('color', '#ff3131'); fillEditor(); fitView(); await wait(2500); await api.selftestShot('edytor pion'); st.dim = 'wide'; st.one = {};
-    for (const s of S) { const d = await exportIdent('mov', s.id, { scale: .5, frames: 3, from: 1.6, name: 'test ' + s.id }); if (!d || d.size < 2000 || big.gl.getError()) throw new Error('Zły plik: ' + s.id); res.idents.push([s.id, d.size]); }
+    if (api.selftestQuick) { await api.selftestDone(res); return; } for (const s of S) { const d = await exportIdent('mov', s.id, { scale: .5, frames: 3, from: 1.6, name: 'test ' + s.id }); if (!d || d.size < 2000 || big.gl.getError()) throw new Error('Zły plik: ' + s.id); res.idents.push([s.id, d.size]); }
     const m = await exportIdent('mp4', 'lodowy', { scale: .5, frames: 20, from: 1.6, name: 'test mp4' }); res.idents.push(['mp4', m.size]);
     const f = await exportIdent('mov', 'glitch', { frames: 3, from: 1.6, name: 'test pelny' }); res.idents.push(['1080p', f.size]);
   } catch (e) { res.ok = false; res.error = String(e.stack || e); }
@@ -100,7 +100,8 @@ async function selftest() {
 async function main() {
   try { await IdentEngine.loadFonts(); small = new IdentEngine(document.createElement('canvas')); small.resize(1920, 1080, 1 / 3); big = new IdentEngine($('big')); }
   catch (e) { modal({ title: 'Nie mogę uruchomić animacji', text: 'Zaktualizuj sterowniki karty graficznej i odpal IDENT jeszcze raz. ' + (e.message || e) }); if (api.selftest) api.selftestDone({ ok: false, error: String(e) }); return; }
-  api.version().then(v => { $('ver').textContent = 'wersja testowa ' + v; }); api.onUpdate(u => { $('update').hidden = false; $('update').textContent = `Jest wersja ${u.version}, zainstaluj`; }); $('update').onclick = () => api.installUpdate();
+  api.version().then(v => { $('ver').textContent = 'wersja testowa ' + v; }); $('update').onclick = () => api.openReleases();
+  api.ready().then(r => { if (!r) return; if (r.needShell) { $('update').hidden = false; $('update').textContent = `Pobierz nową wersję ${r.needShell}`; } if (r.news && !api.selftest) modal({ title: `Co nowego w ${r.news.version}`, text: r.news.notes.map(n => '• ' + n).join('\n'), b: ['Super', () => modal(null)] }); });
   buildGallery(); $('nick').value = st.nick; $('nick').oninput = e => { st.nick = e.target.value; save(); redrawAll(); };
   paintAll = swatches($('swAll'), () => st.color, c => { st.color = c; S.forEach(s => { if (st.one[s.id]) delete st.one[s.id].color; }); save(); redrawAll(); });
   paintOne = swatches($('swOne'), () => cur ? cfgOf(cur).color : null, c => setOne('color', c));

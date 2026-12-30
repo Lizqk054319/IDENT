@@ -6,9 +6,11 @@ contextBridge.exposeInMainWorld('api', {
   finish: () => ipcRenderer.invoke('export:finish'),
   cancel: () => ipcRenderer.invoke('export:cancel'),
   show: () => ipcRenderer.invoke('export:show'),
-  installUpdate: () => ipcRenderer.invoke('update:install'),
-  onUpdate: cb => ipcRenderer.on('update', (_e, s) => cb(s)),
+  ready: () => ipcRenderer.invoke('ready'),
+  openReleases: () => ipcRenderer.invoke('releases'),
+  onProgress: cb => ipcRenderer.on('progress', (_e, d) => cb(d)),
   selftest: process.argv.includes('--ident-selftest'),
+  selftestQuick: process.argv.includes('--ident-quick'),
   selftestDone: r => ipcRenderer.invoke('selftest:done', r),
   selftestShot: n => ipcRenderer.invoke('selftest:shot', n)
 });

@@ -18,6 +18,6 @@ npm run dist         # buduje .exe do dist/
 - `src/renderer/app.js` — galeria, edytor, pobieranie
 - `src/main/main.js` — okno, zapis plików, aktualizacje
 
-**Nowa wersja:** zmień `version` w `package.json` i opis w `ZMIANY.md`, wypchnij na `main`. GitHub Actions zbuduje i przetestuje `.exe`, a potem wystawi go w Releases.
+**Nowa wersja:** zmień `version` w `package.json` i listę w `ZMIANY.md`, uruchom `npm run pack` i wypchnij na `main`. Aplikacja przy starcie czyta `update/latest.json` i sama pobiera paczkę z nowym wyglądem i identami. Zmiany w `src/main` wymagają nowego `.exe` (podbij `SHELL` w `updates.js` i `minShell` w `tools/pack.js`).
 
 Czcionki Archivo Black, Anton, Montserrat i Inter są na licencji OFL. Filmy zapisuje [FFmpeg](https://ffmpeg.org) (GPL), dołączony przez `ffmpeg-static`.

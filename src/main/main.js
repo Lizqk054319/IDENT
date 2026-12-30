@@ -1,5 +1,6 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
-const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
+const { app, BrowserWindow, ipcMain, dialog, shell, net } = require('electron');
+const path = require('path'), fs = require('fs'), { spawn } = require('child_process'), { Updates } = require('./updates');
+const REPO = 'Lizqk054319/IDENT';
 
 const testArg = process.argv.find(a => a.startsWith('--selftest'));
 const testDir = testArg && path.resolve(testArg.split('=')[1] || 'selftest-out');
@@ -7,38 +8,47 @@ app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('enable-unsafe-swiftshader'); // zapas, gdy karta nie daje rady
 if (testDir) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.setPath('userData', path.join(testDir, 'profil')); fs.mkdirSync(testDir, { recursive: true }); }
 
-let win, job = null, lastFile = null;
+const testUrl = testDir && (process.argv.find(a => a.startsWith('--update-url=')) || '').slice(13);
+let win, job = null, lastFile = null, upd, page = null, needShell = null;
 const ffmpegPath = require('ffmpeg-static').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep);
 
 function createWindow() {
   win = new BrowserWindow({
     width: 1360, height: 860, minWidth: 1040, minHeight: 680, backgroundColor: '#0b0b0f', title: 'IDENT', show: false,
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#0b0b0f', symbolColor: '#b9b6c9', height: 40 },
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: testDir ? ['--ident-selftest'] : [] }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: testDir ? ['--ident-selftest'].concat(testUrl ? ['--ident-quick'] : []) : [] }
   });
   win.removeMenu(); win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault());
   if (testDir) { win.webContents.on('console-message', e => console.log('[okno]', e.message)); win.webContents.on('render-process-gone', () => app.exit(3)); }
-  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  return boot();
+}
+// Start: sprawdź aktualizację, pobierz ją z paskiem postępu, a potem otwórz aplikację
+async function boot() {
+  upd = new Updates({ dir: path.join(app.getPath('userData'), 'aktualizacje'), builtin: path.join(__dirname, '..', 'renderer'), builtinVersion: app.getVersion(), base: testUrl || `https://raw.githubusercontent.com/${REPO}/main/update/`, fetch: (u, o) => net.fetch(u, o) });
+  await win.loadFile(path.join(__dirname, 'splash.html'));
+  if (!testDir || testUrl) try {
+    const m = await upd.check();
+    if (m && m.needShell) needShell = m.version;
+    else if (m) {
+      const send = p => !win.isDestroyed() && win.webContents.send('progress', { version: m.version, p }), t0 = Date.now(); send(0); let shot = false;
+      await upd.download(m, p => { send(p); if (testDir && !shot && p > .4) { shot = true; setTimeout(() => win.webContents.capturePage().then(i => fs.writeFileSync(path.join(testDir, 'aktualizacja.png'), i.toPNG())), 300); } });
+      await new Promise(r => setTimeout(r, Math.max(500, 1500 - (Date.now() - t0))));
+    }
+  } catch (e) { console.log('Bez aktualizacji:', e.message); }
+  if (win.isDestroyed()) return;
+  page = upd.pick(); upd.starting(page); await win.loadFile(path.join(page.root, 'index.html'));
 }
 
 const only = app.requestSingleInstanceLock();
 if (!only && !testDir) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(() => { createWindow(); if (app.isPackaged && !testDir && !process.env.PORTABLE_EXECUTABLE_FILE) checkUpdates(); if (testDir) setTimeout(() => { console.error('Test trwa za długo'); app.exit(4); }, 25 * 60e3); });
+app.whenReady().then(() => { createWindow().catch(e => console.error(e)); if (testDir) setTimeout(() => { console.error('Test trwa za długo'); app.exit(4); }, 25 * 60e3); });
 app.on('window-all-closed', () => { killJob(); app.quit(); });
 
-// Aktualizacje z GitHub Releases (działają w wersji z instalatora)
-let updater;
-function checkUpdates() {
-  try {
-    updater = require('electron-updater').autoUpdater; updater.autoDownload = true; updater.allowPrerelease = true;
-    updater.on('update-downloaded', i => win && win.webContents.send('update', { version: i.version })); updater.on('error', () => {});
-    updater.checkForUpdates().catch(() => {});
-  } catch { /* brak aktualizacji nie blokuje aplikacji */ }
-}
-ipcMain.handle('update:install', () => updater && updater.quitAndInstall());
-ipcMain.handle('version', () => app.getVersion());
+ipcMain.handle('ready', () => { if (!page) return null; upd.started(page); return { news: upd.notes(page), needShell }; });
+ipcMain.handle('releases', () => shell.openExternal(`https://github.com/${REPO}/releases`));
+ipcMain.handle('version', () => page ? page.version : app.getVersion());
 
 // Eksport: okno wysyła klatki RGBA 16-bit, ffmpeg składa film
 function killJob() { if (!job) return; const j = job; job = null; j.cancelled = true; try { j.p.stdin.destroy(); j.p.kill(); } catch {} j.p.once('close', () => fs.rm(j.tmp, { force: true }, () => {})); }
