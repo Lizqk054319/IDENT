@@ -18,6 +18,6 @@ npm run dist         # buduje .exe do dist/
 - `src/renderer/app.js` — galeria, edytor, pobieranie
 - `src/main/main.js` — okno, zapis plików, aktualizacje
 
-**Nowa wersja:** zmień `version` w `package.json` i opis w `ZMIANY.md`, zrób commit i wypchnij tag `vX.Y.Z`. GitHub Actions zbuduje i przetestuje `.exe`, a potem wystawi go w Releases.
+**Nowa wersja:** zmień `version` w `package.json` i opis w `ZMIANY.md`, wypchnij na `main`. GitHub Actions zbuduje i przetestuje `.exe`, a potem wystawi go w Releases.
 
 Czcionki Archivo Black, Anton, Montserrat i Inter są na licencji OFL. Filmy zapisuje [FFmpeg](https://ffmpeg.org) (GPL), dołączony przez `ffmpeg-static`.
