@@ -1,0 +1,61 @@
+{
+  "name": "ident",
+  "productName": "IDENT",
+  "version": "0.1.0",
+  "description": "Generator identów z Twoim nickiem",
+  "author": "Z1mniak_",
+  "private": true,
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "selftest": "electron . --selftest=selftest-out",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "pl.z1mniak.ident",
+    "productName": "IDENT",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**/*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "IDENT-Instalator-${version}.${ext}",
+      "createDesktopShortcut": "always",
+      "shortcutName": "IDENT"
+    },
+    "portable": {
+      "artifactName": "IDENT-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Lizqk054319",
+        "repo": "IDENT"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "ffmpeg-static": "^5.3.0"
+  }
+}

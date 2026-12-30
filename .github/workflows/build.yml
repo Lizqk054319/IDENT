@@ -1,0 +1,31 @@
+name: Buduj IDENT
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run dist
+      - name: Autotest gotowej aplikacji
+        shell: pwsh
+        run: |
+          $p = Start-Process "dist/win-unpacked/IDENT.exe" "--selftest=$PWD\selftest-out" -PassThru -Wait
+          Get-Content selftest-out/wynik.json
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: autotest, path: 'selftest-out/*.*', if-no-files-found: ignore }
+      - name: Wystaw wersję
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.exe.blockmap dist/latest.yml --prerelease --title "IDENT ${GITHUB_REF_NAME#v}" --notes-file ZMIANY.md

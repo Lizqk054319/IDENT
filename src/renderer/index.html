@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>IDENT</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'">
+<link rel="stylesheet" href="app.css"></head>
+<body>
+<header class="bar"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 24 13 16 31 8 13Z" fill="#8b5cff"/><path d="M16 1 24 13 16 16Z" fill="#c9b4ff"/><path d="M16 16 24 13 16 31Z" fill="#5a2be0"/><path d="M16 1 8 13 16 16Z" fill="#fff"/></svg><b>IDENT</b><span id="ver"></span></div>
+<button id="update" class="update" hidden></button></header>
+
+<main id="gallery">
+  <section class="top">
+    <label class="nick"><span>Twój nick</span><input id="nick" maxlength="24" placeholder="Wpisz nick" spellcheck="false" autocomplete="off"></label>
+    <div class="col"><span>Kolor wszystkich identów</span><div class="swatches" id="swAll"></div></div>
+  </section>
+  <section class="grid" id="grid"></section>
+</main>
+
+<main id="editor" hidden>
+  <section class="stage">
+    <div class="stagehead"><button id="back" class="ghost"><svg viewBox="0 0 20 20"><path d="M12 4 6 10l6 6"/></svg>Wszystkie identy</button><h1 id="edName"></h1>
+      <div class="seg" id="bgSeg" role="group" aria-label="Tło podglądu"><button data-bg="black">Czarne</button><button data-bg="game">Na klipie</button><button data-bg="check">Bez tła</button></div></div>
+    <div class="view" id="view"><canvas id="big"></canvas></div>
+    <div class="play"><button id="playBtn" class="round" aria-label="Pauza"></button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Czas"><output id="time"></output></div>
+  </section>
+  <aside class="panel">
+    <div class="scroll">
+      <label class="field"><span>Nick</span><input id="edNick" maxlength="24" placeholder="Wpisz nick" spellcheck="false" autocomplete="off"></label>
+      <label class="field"><span>Mały napis</span><input id="edSub" maxlength="32" placeholder="Bez napisu" spellcheck="false" autocomplete="off"></label>
+      <div class="field"><span>Miejsce małego napisu</span><div class="seg wide" id="subSeg"><button data-v="above">Nad nickiem</button><button data-v="below">Pod nickiem</button></div></div>
+      <div class="field"><span>Kolor</span><div class="swatches" id="swOne"></div></div>
+      <div class="field"><span>Czcionka</span><div class="seg wide fonts" id="fontSeg"><button data-v="Archivo Black" style="font-family:'Archivo Black'">Gruba</button><button data-v="Montserrat" style="font-family:Montserrat;font-weight:900">Okrągła</button><button data-v="Anton" style="font-family:Anton">Wąska</button></div></div>
+      <label class="field sl"><span>Wielkość napisu</span><output></output><input type="range" id="size" min="60" max="130" step="1"></label>
+      <label class="field sl"><span>Poświata</span><output></output><input type="range" id="glow" min="0" max="200" step="5"></label>
+      <label class="field sl"><span>Promienie</span><output></output><input type="range" id="rays" min="0" max="200" step="5"></label>
+      <label class="field sl"><span>Długość</span><output></output><input type="range" id="dur" min="25" max="60" step="5"></label>
+      <button id="reset" class="ghost small">Przywróć ustawienia</button>
+    </div>
+    <div class="save">
+      <div class="seg wide" id="dimSeg"><button data-v="wide">Poziomo 16:9</button><button data-v="tall">TikTok 9:16</button></div>
+      <button id="dlMov" class="primary">Pobierz bez tła<small>MOV do montażu, 1080p, 60 FPS</small></button>
+      <button id="dlMp4" class="second">Pobierz MP4<small>czarne tło</small></button>
+    </div>
+  </aside>
+</main>
+
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="box"><h2 id="mTitle"></h2><p id="mText"></p><div class="prog" id="mProg"><i></i></div><div class="row"><button id="mA" class="second"></button><button id="mB" class="primary"></button></div></div></div>
+<script src="engine.js"></script><script src="styles.js"></script><script src="app.js"></script>
+</body></html>
