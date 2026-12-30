@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('api', {
   finish: () => ipcRenderer.invoke('export:finish'),
   cancel: () => ipcRenderer.invoke('export:cancel'),
   show: () => ipcRenderer.invoke('export:show'),
+  call: (name, ...a) => ipcRenderer.invoke('ext', name, ...a),
+  onExt: cb => ipcRenderer.on('ext', (_e, n, d) => cb(n, d)),
   ready: () => ipcRenderer.invoke('ready'),
   openReleases: () => ipcRenderer.invoke('releases'),
   onProgress: cb => ipcRenderer.on('progress', (_e, d) => cb(d)),

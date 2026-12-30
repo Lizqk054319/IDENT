@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><title>IDENT</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'">
 <link rel="stylesheet" href="app.css"></head>
 <body>
+<div id="bg" aria-hidden="true"></div>
 <header class="bar"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 24 13 16 31 8 13Z" fill="#8b5cff"/><path d="M16 1 24 13 16 16Z" fill="#c9b4ff"/><path d="M16 16 24 13 16 31Z" fill="#5a2be0"/><path d="M16 1 8 13 16 16Z" fill="#fff"/></svg><b>IDENT</b><span id="ver"></span></div>
 <button id="update" class="update" hidden></button></header>
 
@@ -17,8 +18,8 @@
 <main id="editor" hidden>
   <section class="stage">
     <div class="stagehead"><button id="back" class="ghost"><svg viewBox="0 0 20 20"><path d="M12 4 6 10l6 6"/></svg>Wszystkie identy</button><h1 id="edName"></h1>
-      <div class="seg" id="bgSeg" role="group" aria-label="Tło podglądu"><button data-bg="black">Czarne</button><button data-bg="game">Na klipie</button><button data-bg="check">Bez tła</button></div></div>
-    <div class="view" id="view"><canvas id="big"></canvas></div>
+      <div class="seg" id="bgSeg" role="group" aria-label="Tło podglądu"><button data-bg="black">Czarne</button><button data-bg="game">Gra</button><button data-bg="own" title="Kliknij jeszcze raz, żeby zmienić klip">Mój klip</button><button data-bg="check">Bez tła</button></div></div>
+    <div class="view" id="view"><div class="frame" id="frame"><video id="clip" muted loop playsinline></video><canvas id="big"></canvas></div></div>
     <div class="play"><button id="playBtn" class="round" aria-label="Pauza"></button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Czas"><output id="time"></output></div>
   </section>
   <aside class="panel">
@@ -42,6 +43,7 @@
   </aside>
 </main>
 
+<section id="sp" class="sp" aria-label="Spotify"></section>
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="box"><h2 id="mTitle"></h2><p id="mText"></p><div class="prog" id="mProg"><i></i></div><div class="row"><button id="mA" class="second"></button><button id="mB" class="primary"></button></div></div></div>
-<script src="engine.js"></script><script src="styles.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="styles.js"></script><script src="spotify.js"></script><script src="app.js"></script>
 </body></html>

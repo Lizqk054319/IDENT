@@ -1,7 +1,7 @@
 {
   "name": "ident",
   "productName": "IDENT",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Generator identów z Twoim nickiem",
   "author": "Z1mniak_",
   "private": true,
@@ -20,7 +20,8 @@
       "package.json"
     ],
     "asarUnpack": [
-      "node_modules/ffmpeg-static/**/*"
+      "node_modules/ffmpeg-static/**/*",
+      "src/renderer/native/**/*"
     ],
     "directories": {
       "output": "dist",

@@ -38,6 +38,30 @@ const PEARL = { white: [.985, .97, 1], ice: [.70, .66, 1], main: [.36, .30, 1], 
 
 window.IDENT_STYLES = [
 {
+  id: 'z1mniak', name: 'Z1mniak', desc: 'Twój oryginalny ident: tańczące prostokąty i promienie', color: '#3a35ff', texture: 9, thumb: 1.84, glint: 9, soft: .60,
+  def: { font: 'Montserrat', subPos: 'above', sub: 'EDITED BY @nick' }, palette: { white: [.93, .92, 1], ice: [.62, .67, 1], main: [.14, .20, 1], deep: [.29, .03, 1] }, fast: [[0, 1.0], [2.02, 2.5]],
+  waves(t) { const a = 1.25 - (t - .92) / .50 * 1.75, b = 1.25 - (t - 1.52) / .34 * 1.75; return t < 1.50 ? [a + .42, a] : [b + .36, b]; },
+  draw(E, t) {
+    const T0 = .56, W = E.TW, n = E.big.g.length, cap = E.big.cap, wx = Math.min(1, E.DW / 1400), x = t - T0, e = outExpo(x / .70), c = E.pal;
+    // prostokąty: x, y, pół szerokości, pół wysokości, kąt, start
+    const R = [[-21, 196, 21, 46, 0, 0], [-80, -200, 21, 47, 0, 0], [72, -214, 21, 13, -.42, .02], [352, -152, 24, 52, .72, .01], [338, 176, 13, 27, 1.02, .17]], go = outExpo((t - .03) / .34), back = inExpo(clamp((t - .36) / .22));
+    if (t < T0 + .03) R.forEach(([px, py, w, h, a, at], i) => { const o = outExpo((t - .03 - at) / .34), s = mix(2.0, 1, o) * mix(1, .92, t) * (1 + back * .5), dr = 1 + (t - .3) * .16, spin = (1 - o) * (i % 2 ? 2.2 : -2.6) + t * (i % 2 ? .25 : -.3);
+      const q = Math.floor(t * 9 + i * 1.7) % 4, col = [c.white, i % 2 ? c.main : c.ice, c.white, c.deep][q], fill = q === 1 || (q === 3 && i % 2 === 0) ? 1 : q === 0 ? 1 : (t * 9 + i) % 2 < 1 ? 0 : 1, r = o * (1 - back) * dr;
+      E.shape(3, chain(Tr(px * r * wx + (1 - o) * 60 * (i - 2), py * r, (1 - o) * 380 - back * 40), RZ(a + spin * (1 - back * .5))), [w * s * (1 + back), h * s], t < .10 ? c.white : col, ss(at + .01, at + .05, t), t < .10 ? 1 : fill); });
+    const sq = back * (1 - ss(T0, T0 + .07, t)); if (sq > .02 && t < T0 + .07) E.shape(3, chain(RZ(-.1), Tr(-6, -20, 0)), [46 * sq, 46 * sq], c.white, sq);
+    // napis: mocno pochylony, prostuje się w locie
+    const o = clamp((t - 2.04) / .26), oo = o * o * (3 - 2 * o), ze = 1 - .10 * ss(1.80, 2.06, t);
+    const G = chain(Tr(0, -4), RZ(mix(.42, .055, e) - .010 * x + oo * .10), RY(mix(-.95, .20, e) - .22 * Math.max(0, x)), RX(mix(.55, -.05, e) + oo * 1.44), Sc((1 + .04 * Math.max(0, x)) * ze * (1 - .52 * oo)));
+    if (x > -.08) E.big.g.forEach((g, i) => { const f = n > 1 ? i / (n - 1) : 0, p = (x + .07 - f * .30) / .44, u = outExpo(p), k = 1 - u;
+      if (p > 0) E.solid(g, chain(G, Tr(g.x + k * (60 + f * 170), g.y + k * (f > .4 ? 95 : 20), -k * 340), RZ(k * -.35), Sc(1, mix(.35, 1, u))), { op: ss(0, .18, p) * (1 - ss(.72, 1, o)), heat: Math.max(0, .55 - p) * .9 }, 20); });
+    // mały napis nad nickiem: litery dolatują z prawej, jedna po drugiej
+    const x0 = Math.min(-W / 2 + E.big.g[0].S[0] * 1.45, W / 2 - E.sub.tw) + E.sub.tw / 2, y0 = cap / 2 + E.big.size * .10 + E.sub.cap * .75;
+    E.sub.g.forEach((g, i) => { const p = (t - .80 - i * .022) / .42, u = outExpo(p), k = 1 - u; if (p > 0) E.glyph(g, chain(G, Tr(x0 + g.x + k * (110 + i * 7), y0 + g.y, 0)), { op: ss(0, .55, p) * (1 - ss(.1, .6, o)), small: true }); });
+    for (let i = 0; i < 16; i++) { const a = rnd(i + 7) * TAU, op = ss(.74, 1.0, t) * (1 - ss(2.0, 2.2, t)); E.shape(2, chain(Tr(Math.cos(a) * (240 + rnd(i + 17) * 420) * wx * (1 + x * .05), Math.sin(a) * (110 + rnd(i + 27) * 210) - x * 10, (rnd(i + 37) - .4) * 300)), [3.2 + rnd(i + 47) * 2, 1], c.ice, op * (.35 + .4 * rnd(i + 57))); }
+  },
+  light: t => ({ x: t < .56 ? 0 : mix(-.09, .05, ss(.6, 1.9, t)), y: .004, flash: hit(t, .57, 11) * .22, streak: 0, rays: t < .56 ? 1.75 : 1.15 * (1 - ss(2.08, 2.3, t)), glow: 1.2 })
+},
+{
   id: 'petla', name: 'Pętla', desc: 'Iskra i kostka zderzają się, a świetlna pętla przelatuje przez litery', color: '#5a4dff', texture: 8, patchy: .28, glass: 1, wave: [.93, .60], thumb: 1.90, glint: 9, soft: .92,
   def: { font: 'Montserrat', subPos: 'below' }, subCenter: true, palette: { ...PEARL, main: [.30, .27, 1] }, fast: [[0, 1.05], [1.95, 2.5]],
   draw(E, t) {

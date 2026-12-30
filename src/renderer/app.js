@@ -41,16 +41,21 @@ function drawCard(c, t, q) { small.configure(cfgOf(c.s.id, { dur: 2.5 })); small
 let paintAll, paintOne;
 const dims = () => st.dim === 'tall' ? [1080, 1920] : [1920, 1080];
 function fitView() {
-  if (!cur) return; const [w, h] = dims(), v = $('view'), k = Math.min(v.clientWidth / w, v.clientHeight / h), c = $('big'); if (!(k > 0)) return;
-  c.style.width = Math.floor(w * k) + 'px'; c.style.height = Math.floor(h * k) + 'px'; const s = Math.min(.667, Math.max(.334, Math.ceil(k * devicePixelRatio * 6) / 6)); if (!busy) big.resize(w, h, s);
+  if (!cur) return; const [w, h] = dims(), v = $('view'), k = Math.min(v.clientWidth / w, v.clientHeight / h); if (!(k > 0)) return;
+  $('frame').style.width = Math.floor(w * k) + 'px'; $('frame').style.height = Math.floor(h * k) + 'px'; const s = Math.min(.667, Math.max(.334, Math.ceil(k * devicePixelRatio * 6) / 6)); if (!busy) big.resize(w, h, s);
 }
 function fillEditor() {
   const o = own(cur); $('edName').textContent = S.find(s => s.id === cur).name; $('edNick').value = st.nick; $('edSub').value = o.sub;
-  press($('subSeg'), b => b.dataset.v === o.subPos); press($('fontSeg'), b => b.dataset.v === o.font); press($('dimSeg'), b => b.dataset.v === st.dim); press($('bgSeg'), b => b.dataset.bg === st.bg); $('view').className = 'view ' + st.bg;
+  press($('subSeg'), b => b.dataset.v === o.subPos); press($('fontSeg'), b => b.dataset.v === o.font); press($('dimSeg'), b => b.dataset.v === st.dim); press($('bgSeg'), b => b.dataset.bg === st.bg); $('view').className = 'view ' + st.bg; showClip();
   ['size', 'glow', 'rays', 'dur'].forEach(k => { const i = $(k); i.value = o[k]; i.style.setProperty('--p', (o[k] - i.min) / (i.max - i.min) * 100 + '%'); i.parentNode.querySelector('output').textContent = k === 'dur' ? (o[k] / 10).toFixed(1).replace('.', ',') + ' s' : o[k] + '%'; }); paintOne && paintOne();
 }
-function openEditor(id) { cur = id; hover = null; $('gallery').hidden = true; $('editor').hidden = false; clock = 0; setPlay(true); fillEditor(); fitView(); $('back').focus({ focusVisible: false }); }
-function closeEditor() { if (busy) return; const id = cur; cur = null; $('editor').hidden = true; $('gallery').hidden = false; $('nick').value = st.nick; redrawAll(); const c = cards.find(k => k.s.id === id); c && c.el.scrollIntoView({ block: 'nearest' }); }
+// Podkład pod identem: scena z gry albo własny klip
+let clipUrl = null;
+function showClip() { const v = $('clip'), src = st.bg === 'game' ? 'media/gra.webm' : st.bg === 'own' ? clipUrl : null; if (!cur || !src) { v.pause(); return; } if (v.dataset.src !== src) { v.dataset.src = src; v.src = src; } v.play().catch(() => {}); }
+async function ownClip(ask) { if (!ask && clipUrl) return true; let f = ask ? null : await IdentStore.get('klip').catch(() => null); if (!f) { f = await IdentStore.pick(); if (!f) return false; IdentStore.set('klip', f).catch(() => {}); } if (clipUrl) URL.revokeObjectURL(clipUrl); clipUrl = URL.createObjectURL(f); return true; }
+$('clip').onerror = () => { if (st.bg !== 'own' || !$('clip').dataset.src) return; delete $('clip').dataset.src; clipUrl = null; IdentStore.del('klip'); st.bg = 'game'; fillEditor(); modal({ title: 'Nie mogę otworzyć tego klipu', text: 'Wybierz plik MP4 (H.264) albo WebM. Niektóre pliki MOV i HEVC nie zadziałają.', b: ['Dobra', () => modal(null)] }); };
+function openEditor(id) { document.body.classList.add('ined'); cur = id; hover = null; $('gallery').hidden = true; $('editor').hidden = false; clock = 0; setPlay(true); fillEditor(); fitView(); $('back').focus({ focusVisible: false }); }
+function closeEditor() { if (busy) return; const id = cur; cur = null; document.body.classList.remove('ined'); showClip(); $('editor').hidden = true; $('gallery').hidden = false; $('nick').value = st.nick; redrawAll(); const c = cards.find(k => k.s.id === id); c && c.el.scrollIntoView({ block: 'nearest' }); }
 function setPlay(p) { playing = p; $('playBtn').setAttribute('aria-label', p ? 'Pauza' : 'Odtwórz'); $('playBtn').innerHTML = p ? '<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>' : '<svg viewBox="0 0 16 16"><path d="M4 1.5 14 8 4 14.5z"/></svg>'; }
 
 function loop(now) {
@@ -89,7 +94,7 @@ async function selftest() {
   const res = { ok: true, version: await api.version(), idents: [] }, wait = ms => new Promise(r => setTimeout(r, ms));
   try {
     st.nick = 'Zażółć_1'; $('nick').value = st.nick; redrawAll(); while (dirty.length) await wait(100); await wait(400); await api.selftestShot('galeria');
-    openEditor('lodowy'); clock = 1.8; setPlay(false); await wait(2500); await api.selftestShot('edytor'); st.dim = 'tall'; st.bg = 'check'; setOne('color', '#ff3131'); fillEditor(); fitView(); await wait(2500); await api.selftestShot('edytor pion'); st.dim = 'wide'; st.one = {};
+    openEditor('lodowy'); clock = 1.8; setPlay(false); await wait(2500); await api.selftestShot('edytor'); st.bg = 'game'; fillEditor(); await wait(2500); await api.selftestShot('edytor gra'); $('sp').classList.add('open'); await wait(3500); await api.selftestShot('edytor spotify'); st.bgMode = 'cover'; IdentSpotify.refresh(); closeEditor(); $('gallery').scrollTop = 0; await wait(4500); await api.selftestShot('galeria spotify'); $('sp').classList.remove('open'); await wait(700); openEditor('lodowy'); clock = 1.8; setPlay(false); st.dim = 'tall'; st.bg = 'check'; setOne('color', '#ff3131'); fillEditor(); fitView(); await wait(2500); await api.selftestShot('edytor pion'); st.dim = 'wide'; st.one = {};
     if (api.selftestQuick) { await api.selftestDone(res); return; } for (const s of S) { const d = await exportIdent('mov', s.id, { scale: .5, frames: 3, from: 1.6, name: 'test ' + s.id }); if (!d || d.size < 2000 || big.gl.getError()) throw new Error('Zły plik: ' + s.id); res.idents.push([s.id, d.size]); }
     const m = await exportIdent('mp4', 'lodowy', { scale: .5, frames: 20, from: 1.6, name: 'test mp4' }); res.idents.push(['mp4', m.size]);
     const f = await exportIdent('mov', 'glitch', { frames: 3, from: 1.6, name: 'test pelny' }); res.idents.push(['1080p', f.size]);
@@ -107,12 +112,13 @@ async function main() {
   paintOne = swatches($('swOne'), () => cur ? cfgOf(cur).color : null, c => setOne('color', c));
   $('back').onclick = closeEditor; $('edNick').oninput = e => { st.nick = e.target.value; save(); }; $('edSub').oninput = e => setOne('sub', e.target.value);
   const seg = (id, k) => { $(id).onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { k(v); fillEditor(); fitView(); } }; }; seg('subSeg', v => setOne('subPos', v)); seg('fontSeg', v => setOne('font', v)); seg('dimSeg', v => { st.dim = v; save(); });
-  $('bgSeg').onclick = e => { const v = e.target.dataset.bg; if (v) { st.bg = v; save(); fillEditor(); } };
+  $('bgSeg').onclick = async e => { const v = e.target.dataset.bg; if (!v || (v === 'own' && !await ownClip(st.bg === 'own'))) return; st.bg = v; save(); fillEditor(); };
+  if (st.bg === 'own') { const f = await IdentStore.get('klip').catch(() => null); if (f) clipUrl = URL.createObjectURL(f); else st.bg = 'game'; }
   ['size', 'glow', 'rays', 'dur'].forEach(k => { $(k).oninput = e => { setOne(k, +e.target.value); fillEditor(); }; }); $('reset').onclick = () => { delete st.one[cur]; save(); fillEditor(); };
   $('playBtn').onclick = () => setPlay(!playing); $('seek').oninput = e => { setPlay(false); clock = e.target.value / 1000 * cfgOf(cur).dur; };
   $('dlMov').onclick = () => exportIdent('mov'); $('dlMp4').onclick = () => exportIdent('mp4');
   addEventListener('resize', fitView); addEventListener('keydown', e => { if (!cur || busy || !$('modal').hidden) return; if (e.key === 'Escape') closeEditor(); else if (e.key === ' ' && !/INPUT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); setPlay(!playing); } });
-  redrawAll(); requestAnimationFrame(loop); if (api.selftest) selftest();
+  IdentSpotify.init($('sp'), $('bg'), st, save); redrawAll(); requestAnimationFrame(loop); if (api.selftest) selftest();
 }
 main();
 })();

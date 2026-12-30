@@ -37,7 +37,7 @@ async function boot() {
     }
   } catch (e) { console.log('Bez aktualizacji:', e.message); }
   if (win.isDestroyed()) return;
-  page = upd.pick(); upd.starting(page); await win.loadFile(path.join(page.root, 'index.html'));
+  page = upd.pick(); upd.starting(page); loadExt(); await win.loadFile(path.join(page.root, 'index.html'));
 }
 
 const only = app.requestSingleInstanceLock();
@@ -47,6 +47,11 @@ app.whenReady().then(() => { createWindow().catch(e => console.error(e)); if (te
 app.on('window-all-closed', () => { killJob(); app.quit(); });
 
 ipcMain.handle('ready', () => { if (!page) return null; upd.started(page); return { news: upd.notes(page), needShell }; });
+// Dodatki z paczki (np. Spotify): dzięki temu nowe funkcje też przychodzą przez aktualizację
+let ext = null;
+function loadExt() { try { ext = require(path.join(page.root, 'native', 'ext.js'))({ app, shell, dialog, demo: !!testDir, dir: path.join(page.root, 'native').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep), send: (n, d) => { if (win && !win.isDestroyed()) win.webContents.send('ext', n, d); } }); } catch (e) { console.log('Bez dodatków:', e.message); } }
+ipcMain.handle('ext', (_e, name, ...a) => ext && Object.prototype.hasOwnProperty.call(ext.calls, name) ? ext.calls[name](...a) : null);
+app.on('will-quit', () => { try { ext && ext.stop(); } catch {} });
 ipcMain.handle('releases', () => shell.openExternal(`https://github.com/${REPO}/releases`));
 ipcMain.handle('version', () => page ? page.version : app.getVersion());
 

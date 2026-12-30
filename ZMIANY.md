@@ -1,6 +1,6 @@
-# IDENT 0.3.0 (wersja testowa)
+# IDENT 0.4.0 (wersja testowa)
 
-- 6 nowych identów: Pętla, Okruchy, Latarnie, Smuga, Radar i Płynne światło
-- Litery mają prawdziwą grubość 3D
-- Światło jest bardziej miękkie i kolorowe we wszystkich identach
-- Lepsze rozmycie ruchu w pobranych filmach
+- Nowy ident Z1mniak: Twój oryginał, w którym zmienisz nick i kolor
+- Okienko Spotify w prawym dolnym rogu, bez logowania
+- Tło aplikacji z okładki piosenki albo z Twojego filmiku
+- Nowy podgląd na nagraniu z gry i na Twoim własnym klipie

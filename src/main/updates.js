@@ -1,7 +1,7 @@
 // Aktualizacje: pobiera nowy wygląd i identy z repo (update/latest.json + paczka) do folderu danych aplikacji.
 // Paczka = gzip z JSON {ścieżka: base64}. Zmiany w src/main wymagają nowego .exe (podbij SHELL i minShell).
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
-const SHELL = 2, MAX = 60 * 1024 * 1024;
+const SHELL = 3, MAX = 60 * 1024 * 1024;
 const num = v => String(v).split('.').map(Number);
 const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 
@@ -38,7 +38,7 @@ class Updates {
     for (const [n, b] of Object.entries(files)) { const f = path.resolve(tmp, n); if (!f.startsWith(tmp + path.sep)) throw new Error('Zła ścieżka w paczce'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(b, 'base64')); }
     if (!fs.existsSync(path.join(tmp, 'index.html'))) throw new Error('Pusta paczka');
     fs.rmSync(dst, { recursive: true, force: true }); fs.renameSync(tmp, dst); const old = this.state(); this.save({ version: m.version, notes: (m.notes || []).map(String).slice(0, 12), tries: 0, seen: old.seen });
-    for (const d of fs.readdirSync(this.dir)) if (/^\d/.test(d) && d !== m.version) fs.rmSync(path.join(this.dir, d), { recursive: true, force: true });
+    for (const d of fs.readdirSync(this.dir)) if (/^\d/.test(d) && d !== m.version) try { fs.rmSync(path.join(this.dir, d), { recursive: true, force: true }); } catch { /* plik zajęty, zniknie następnym razem */ }
   }
 }
 module.exports = { Updates, newer, SHELL };

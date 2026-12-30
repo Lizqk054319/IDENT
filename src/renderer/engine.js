@@ -82,6 +82,12 @@ vec3 paint(vec2 p,float u){
   vec3 c=mix(mix(cI,cW,.80+.2*hi),cI,smoothstep(.0,.55,cl));c=mix(c,cB,smoothstep(.45,1.,cl)*.85);
   c*=.93+.10*smoothstep(-.6,.5,p.y/cap);return c+hi*.05;
  }
+ if(kind==9){ // chmury: biel u góry, błękit u dołu, fiolet z prawej
+  vec2 w=vec2(fbm(k*1.0+vec2(t*.7,1.)),fbm(k*1.0+vec2(4.,-t*.6)));float n=fbm(k*1.3+w*2.2+vec2(-t*.8,t*.2));
+  float v=n*1.55-.24+p.y/cap*.42-.42*exp(-pow((u-.66)*6.5,2.))+.16*exp(-pow((u-.42)*5.,2.));
+  vec3 c=mix(cD,cB,smoothstep(.02,.24,v));c=mix(c,cI,smoothstep(.20,.46,v));c=mix(c,cW,smoothstep(.42,.70,v));
+  return c*(.90+.18*fbm(k*3.+w*2.));
+ }
  // 7: prąd
  float n=fbm(k*2.2+vec2(t*2.2,-t));float a=abs(fbm(k*1.7+vec2(-t*1.7,t*.8))-.47),b=abs(fbm(k*2.6+vec2(t*1.9,9.))-.47);
  vec3 c=mix(cD*.9,cB,smoothstep(.12,.55,n+p.y/cap*.35));c=mix(c,cI,.022/(a+.018)*.9);return mix(c,cW,clamp(.013/(b+.008)+.009/(a+.004),0.,1.));
@@ -214,7 +220,7 @@ class IdentEngine {
   configure(cfg) {
     this.cfg = cfg; this.style = window.IDENT_STYLES.find(s => s.id === cfg.style);
     const base = paletteFrom(cfg.color || this.style.color); if (!cfg.color && this.style.palette) Object.assign(base, this.style.palette); this.pal = base;
-    const key = JSON.stringify([cfg.nick, cfg.sub, cfg.font, cfg.size, this.DW, this.scale]);
+    cfg.sub = (cfg.sub || '').replace(/@nick\b/gi, '@' + (cfg.nick || 'Nick')); const key = JSON.stringify([cfg.nick, cfg.sub, cfg.font, cfg.size, this.DW, this.scale]);
     if (key === this.glyphKey) return; this.glyphKey = key;
     const gl = this.gl; [this.big, this.sub].forEach(b => b && b.g.forEach(x => gl.deleteTexture(x.t)));
     const f = FONTS[cfg.font] || FONTS['Archivo Black'], nick = cfg.nick || 'Nick';
@@ -275,7 +281,7 @@ class IdentEngine {
     const gl = this.gl, st = this.style, c = this.pal; gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.f); gl.viewport(0, 0, this.W, this.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const P = this.P.letter; gl.useProgram(P.p); gl.uniform1f(P.u('t'), rt); gl.uniform1f(P.u('tw'), this.TW); gl.uniform1f(P.u('cap'), this.big.cap); gl.uniform1i(P.u('kind'), st.texture); gl.uniform1f(P.u('glass'), st.glass || 0); gl.uniform1f(P.u('patchy'), st.patchy ?? .5);
     gl.uniform3f(P.u('cW'), ...c.white); gl.uniform3f(P.u('cI'), ...c.ice); gl.uniform3f(P.u('cB'), ...c.main); gl.uniform3f(P.u('cD'), ...c.deep);
-    const w = st.wave ? (t - st.wave[0]) / st.wave[1] : -9; gl.uniform1f(P.u('wh'), -.25 + w * 1.95); gl.uniform1f(P.u('wt'), -.25 + w * 1.95 - .42); gl.uniform1f(P.u('glint'), 1.35 - (t - (st.glint ?? 1.72)) / .36 * 1.7);
+    const w = st.wave ? (t - st.wave[0]) / st.wave[1] : -9, wv = st.waves ? st.waves(t) : [-.25 + w * 1.95, -.25 + w * 1.95 - .42]; gl.uniform1f(P.u('wh'), wv[0]); gl.uniform1f(P.u('wt'), wv[1]); gl.uniform1f(P.u('glint'), 1.35 - (t - (st.glint ?? 1.72)) / .36 * 1.7);
     st.draw(this, t, rt);
   }
   get duration() { return this.cfg.dur || 2.5; }
